@@ -1,141 +1,62 @@
-# 02 - Zero-Knowledge Security & Cryptographic Model
+# 02 - On-Device Cryptography & Security Architecture
 
-## 1. The Zero-Knowledge Paradigm
+## 1. Security Model: 100% Local-Only Privacy
 
-In traditional fintech applications, the provider acts as a trusted custodian of user financial data. If the provider's database is breached, subpoenaed, or maliciously accessed by an insider, all user transaction histories, bank balances, and merchant records are exposed in plaintext.
+Findrr does not operate user accounts, cloud vaults, authentication servers, or analytics pipelines. Because financial records never leave the user's phone unless the user manually exports a JSON or CSV file, there is **zero remote server attack surface** for transaction history, balances, or personal notes.
 
-**Findrr eliminates this vulnerability by implementing a True Zero-Knowledge Architecture.**
+Findrr protects on-device data through two independent cryptographic layers plus app-level access controls:
 
-Under this model:
-- The server does not know the user's password or master encryption key.
-- The server cannot decrypt the user's financial database under any circumstance.
-- The server cannot perform password resets or account recovery on behalf of a user.
+1. **Layer 1 — Hardware-Backed Sandbox Storage (`SecureStorageHelper`)**: Protects all core financial repositories using `AndroidKeyStore` AES-256-GCM.
+2. **Layer 2 — User-PIN Derived Encryption (`CryptoEngine`)**: Protects private Notes (`LegacyVaultRepository`) using a separate 4-digit PIN key derived via PBKDF2-HMAC-SHA256 (100,000 iterations) and AES-256-GCM.
+3. **Layer 3 — App Lock & Brute-Force Protection (`SecurityPreferences`, `BiometricSecurityManager`, `SecurityGuard`, `RateLimiter`)**: Gates entry behind an optional 4-digit App PIN or device biometrics with cooldown lockouts.
+
+---
+
+## 2. Layer 1: AndroidKeyStore AES-256-GCM (`SecureStorageHelper`)
+
+All repositories persist serialized JSON payloads through `SecureStorageHelper`:
+
+- **Key Generation & Storage:** Generates a 256-bit AES key (`findrr_local_master_key_v1`) inside Android's hardware-backed `AndroidKeyStore` (`PURPOSE_ENCRYPT or PURPOSE_DECRYPT`, `BLOCK_MODE_GCM`, `ENCRYPTION_PADDING_NONE`).
+- **Authenticated Encryption:** Every write generates a fresh cipher IV and 128-bit GCM authentication tag, stored in the format `ENC_V1:<ivBase64>:<ciphertextBase64>`.
+- **Transparent Migration:** Any legacy unencrypted preference entry is automatically encrypted in-place on first read.
+- **Backup Isolation:** `android:allowBackup="false"` in `AndroidManifest.xml` prevents Android OS auto-backup from extracting encrypted preference files or device-bound data.
+
+---
+
+## 3. Layer 2: PIN-Encrypted Private Notes (`CryptoEngine` + `LegacyVaultSheet`)
+
+Private notes in **Tools → Notes** use a separate user-PIN cryptographic pipeline (`CryptoEngine.kt`) independent of the AndroidKeyStore master key:
 
 ```
-       USER DEVICE                               CLOUD STORAGE
-  ┌──────────────────┐                     ┌───────────────────────┐
-  │ Plaintext Budget │                     │                       │
-  │   $1,250 on Rent │                     │                       │
-  └────────┬─────────┘                     │                       │
-           │                               │                       │
-     AES-256-GCM                           │                       │
-  Client Encryption                        │                       │
-           │                               │                       │
-           ▼                               │                       │
-  ┌──────────────────┐   Encrypted Sync    │  ┌─────────────────┐  │
-  │ Ciphertext Blob  ├────────────────────►│  │ Ciphertext Blob │  │
-  │ 8f9b4c02e1...    │    (Over HTTPS)     │  │ 8f9b4c02e1...   │  │
-  └──────────────────┘                     │  └─────────────────┘  │
-                                           │  Cannot be decrypted  │
-                                           │    by cloud admins    │
-                                           └───────────────────────┘
+User 4-Digit PIN + Per-Install Random Salt (SecureStorageHelper)
+        │
+        ▼  PBKDF2WithHmacSHA256 (100,000 iterations, 256-bit key)
+  [Transient SecretKeySpec in RAM]
+        │
+        ├── Encrypt Note ──► Fresh 96-bit SecureRandom IV + AES/GCM/NoPadding (128-bit tag)
+        │                    Stored as: <ivBase64>:<ciphertextBase64>
+        │
+        └── Lifecycle Auto-Lock (ON_STOP / Sheet Dispose)
+                             ──► Decrypted StateFlow list wiped immediately from memory
 ```
 
----
-
-## 2. Cryptographic Specifications
-
-### 2.1. Symmetric Cipher: AES-256-GCM
-When the user opts in to cloud backup, their local SQLite entities are serialized into an optimized JSON schema and encrypted using **AES-256-GCM (Galois/Counter Mode)**.
-
-- **Key Size:** 256 bits (32 bytes).
-- **Mode:** Galois/Counter Mode (GCM).
-- **Initialization Vector (IV):** Cryptographically secure, randomly generated 96-bit (12-byte) nonce per encryption cycle via `SecureRandom`. Nonces are prepended to the ciphertext and never reused.
-- **Authentication Tag:** 128-bit authentication tag generated during encryption. This guarantees both **confidentiality** and **ciphertext integrity** (preventing bit-flipping and tampering attacks).
-
-### 2.2. Key Derivation Function: PBKDF2WithHmacSHA256
-The master encryption key is derived directly from the user's **12-Word Secret Recovery Phrase**:
-
-$$\text{MasterKey} = \text{PBKDF2}(\text{Phrase}, \text{Salt}, \text{Iterations} = 100,000, \text{KeyLength} = 256)$$
-
-- **Salt:** 128-bit unique salt stored locally in Android EncryptedSharedPreferences.
-- **Iteration Count:** 100,000 rounds of HMAC-SHA256, protecting against brute-force and GPU/ASIC rainbow table dictionary attacks.
+### Key Properties of `LegacyVaultRepository` & `LegacyVaultSheet`
+- **No Nominees / No Plaintext Storage:** Notes are purely private, on-device encrypted records with title, category tag, body text, and last-updated timestamp.
+- **Wrong-PIN Detection:** Decryption uses GCM authentication tags (`AEADBadTagException` on mismatch), preventing tampered or wrong-PIN decryption.
+- **Automatic Memory Wipe:** A `LifecycleEventObserver` listening for `Lifecycle.Event.ON_STOP` and a `DisposableEffect` on sheet dismissal clear entered PIN strings, close note editors, and invoke `viewModel.lockNotes()` to wipe decrypted note objects from in-memory `StateFlow`.
+- **Safe Recovery Option:** If a user forgets their Notes PIN, they can explicitly confirm resetting locked notes so inaccessible ciphertext can be cleared without corrupting the rest of the app.
 
 ---
 
-## 3. The 12-Word Secret Recovery Pass & Storage Architecture
+## 4. Layer 3: App Entry Lock, Biometrics & Brute-Force Guard
 
-### 3.1. Passphrase Generation Lifecycle
-During onboarding, the application client generates an offline 12-word recovery mnemonic:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User Device (Client)
-    participant Crypto as Crypto Engine
-    participant Scoped as Scoped Storage (Downloads)
-    participant Cloud as Cloud Auth (Supabase)
-
-    User->>Crypto: Request New Identity Setup
-    Crypto->>Crypto: Generate 128-bit CSPRNG Entropy
-    Crypto->>Crypto: Map to 12 BIP-39 English Mnemonic Words
-    Crypto->>Crypto: Compute Hash = SHA256(Phrase)
-    Crypto->>Scoped: Write "Findrr_Security_Pass.txt" via MediaStore
-    Crypto->>Cloud: Register Account with (Email, SHA256_Hash)
-    Note over Cloud: Cloud receives ONLY the SHA-256 Hash.<br/>The 12 words NEVER touch the network!
-    Cloud-->>User: Account Confirmed (Auth Session Established)
-```
-
-### 3.2. Physical Offline Backup (.txt Pass)
-Android 10+ enforces strict **Scoped Storage** to protect user files. Findrr leverages Android's `MediaStore.Downloads` API to save an immutable physical pass to the user's local Downloads folder:
-
-- **File Name:** `Findrr_Security_Pass.txt`
-- **Contents:** The 12-word mnemonic phrase, timestamp of generation, and clear educational guidelines instructing the user to store the file offline (e.g., USB drive, printed paper, hardware vault).
-- **App Permissions:** Requires zero broad storage permissions (`MANAGE_EXTERNAL_STORAGE` is strictly avoided), adhering to Google Play's least-privilege security policy.
+- **App Entry Lock (`PinSecurityLockSheet`):** Users can configure a 4-digit App Lock PIN and toggle Fingerprint/Biometric unlock (`BiometricSecurityManager`).
+- **PBKDF2 PIN Verification & Lockout (`SecurityPreferences`, `SecurityGuard`, `RateLimiter`):** App PINs are salted and hashed (never stored in plaintext). Repeated wrong PIN attempts trigger progressive cooldown lockouts (`getPinLockoutRemainingSeconds`).
+- **Crash & Intent Safety:** `GlobalCrashShield` prevents uncaught exceptions from leaking raw stack traces into UI crashes, while `InternalIntentGuard` validates internal navigation and widget intents.
 
 ---
 
-## 4. Zero-Knowledge Authentication & Password Recovery
+## 5. Build-Time & Runtime Privacy Verification
 
-Most platforms offer a "Forgot Password?" email link that allows server admins to rewrite account credentials. **Findrr explicitly prohibits server-side password resets.**
-
-### 4.1. The Zero-Knowledge RPC Protocol
-If a user forgets their account password, recovery requires proving possession of the original 12-word mnemonic phrase:
-
-1. User enters their 12-word phrase into the Findrr client.
-2. The client calculates $H = \text{SHA-256}(\text{Phrase})$.
-3. The client calls a protected cloud Remote Procedure Call (RPC):
-   ```sql
-   -- Conceptual Public Security Specification for RPC Function
-   CREATE OR REPLACE FUNCTION reset_password_with_recovery_hash(
-       user_email TEXT,
-       provided_hash TEXT,
-       new_encrypted_secret TEXT
-   ) RETURNS BOOLEAN AS $$
-   BEGIN
-       -- Compares client-submitted SHA-256 with stored hash in constant time
-       IF EXISTS (
-           SELECT 1 FROM profiles 
-           WHERE email = user_email 
-             AND recovery_hash = provided_hash
-       ) THEN
-           -- Update credentials
-           RETURN TRUE;
-       ELSE
-           RETURN FALSE;
-       END IF;
-   END;
-   $$ LANGUAGE plpgsql SECURITY DEFINER;
-   ```
-4. If $H$ matches the stored hash, the password is reset. If the user loses their 12-word phrase, the data cannot be decrypted by anyone, including Findrr developers.
-
----
-
-## 5. Threat Model & Security Boundary Analysis
-
-| Attack Vector | Threat Actor | Mitigation Mechanism | Security Result |
-| :--- | :--- | :--- | :--- |
-| **Cloud Database Leak** | Remote Malicious Hacker | All stored user records are AES-256-GCM ciphertext. Passwords are protected by SHA-256 hashes. | **Zero Data Compromised.** Attacker obtains unusable encrypted blobs. |
-| **Malicious Server Admin** | Rogue Employee / Cloud Host | Admins have zero visibility into client master keys or plaintext transaction records. | **Zero Privilege Escalation.** Admins cannot read spending history. |
-| **Man-in-the-Middle (MitM)** | Compromised Wi-Fi Router | Transport Layer Security (TLS 1.3) + payload is already pre-encrypted with AES-256 before transmission. | **Double-Layer Protection.** Intercepted traffic is indecipherable ciphertext. |
-| **Physical Phone Theft** | Local Device Thief | Android Application Sandbox isolates SQLite database. Database files are inaccessible to non-root apps. | **Protected.** Access requires unlocking the operating system. |
-| **Dictionary Attack on Pass** | Automated Botnet | 12-word BIP-39 phrase represents $2^{128}$ possible combinations, making brute-force mathematically impossible. | **Impracticable.** Exhausting the keyspace would require billions of years. |
-
----
-
-## 6. Privacy Compliance & Zero-Telemetry Guarantee
-
-Findrr enforces a strict **Zero-Telemetry Policy**:
-- **No Third-Party Analytics:** The application contains zero Firebase Analytics, Mixpanel, Segment, or Facebook SDK binaries.
-- **No Crash Profiling with Sensitive Payloads:** Crash reporting frameworks that capture memory dumps or database snapshots are excluded from production builds.
-- **No Ad Trackers:** The monetization engine does not use Google AdMob or programmatic tracking cookies.
+1. **`verifyReleaseManifestSecurity` (Gradle Task):** Inspects the merged release `AndroidManifest.xml` during builds and fails the release build if forbidden permissions (`READ_SMS`, `RECEIVE_SMS`, `READ_CALL_LOG`, `BIND_ACCESSIBILITY_SERVICE`, `AD_ID`, etc.) or `allowBackup="true"` appear.
+2. **`ComplianceValidator`:** Documents exact on-device storage scope, verifies zero third-party data sharing, and exposes human-readable policy notices and in-app erasure controls (`AccountSecurityManageSheet`).
