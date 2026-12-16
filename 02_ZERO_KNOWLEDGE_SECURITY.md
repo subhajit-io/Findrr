@@ -59,4 +59,11 @@ User 4-Digit PIN + Per-Install Random Salt (SecureStorageHelper)
 ## 5. Build-Time & Runtime Privacy Verification
 
 1. **`verifyReleaseManifestSecurity` (Gradle Task):** Inspects the merged release `AndroidManifest.xml` during builds and fails the release build if forbidden permissions (`READ_SMS`, `RECEIVE_SMS`, `READ_CALL_LOG`, `BIND_ACCESSIBILITY_SERVICE`, `AD_ID`, etc.) or `allowBackup="true"` appear.
-2. **`ComplianceValidator`:** Documents exact on-device storage scope, verifies zero third-party data sharing, and exposes human-readable policy notices and in-app erasure controls (`AccountSecurityManageSheet`).
+2. **`ComplianceValidator`:** Documents the 100% local zero-user-data guarantee, clarifies Cuelinks outbound HTTPS metadata scope and affiliate commission disclosure, lists creators (**Subhajit Das** `https://github.com/subhajit-io` as Developer and **Sriman Kundu** `https://github.com/sriman-git09` as Security Auditor), and exposes in-app erasure controls (`AccountSecurityManageSheet`).
+
+---
+
+## 6. Security Credits
+
+- **Developer:** Subhajit Das ([github.com/subhajit-io](https://github.com/subhajit-io))
+- **Security Auditor:** Sriman Kundu ([github.com/sriman-git09](https://github.com/sriman-git09))

@@ -13,13 +13,14 @@
 
 ## Executive Summary
 
-Findrr (`com.solutionsdrawer.findrr`, v1.1.0) is a 100% free, 100% on-device personal finance and mindful spending Android application built by solo developer Subhajit Das under **Solutions Drawer**.
+Findrr (`com.solutionsdrawer.findrr`, v1.1.0) is a **100% free, 100% local on-device** personal finance and mindful spending Android application built by developer **[Subhajit Das](https://github.com/subhajit-io)** and security-audited by **[Sriman Kundu](https://github.com/sriman-git09)**.
 
-It is designed around three strict guarantees:
+It is designed around four strict guarantees:
 
-1. **Zero Accounts & Zero Cloud Dependency:** No sign-up, no email OTP, no passwords, no Supabase/Firebase backend, and no subscriptions or paywalls. Every feature unlocks immediately on first launch.
-2. **Zero User Data Collection:** Findrr contains zero analytics SDKs, zero ad networks (`com.google.android.gms.permission.AD_ID` is explicitly removed via `tools:node="remove"`), zero crash telemetry, and requests zero SMS, Call Log, Contacts, Location, Microphone, or Accessibility permissions.
-3. **Hardware-Backed On-Device Encryption:** All financial records (transactions, bank balances, digital wallets, cash wallet, daily budgets, fixed bills, subscriptions, gift/shagun ledger, and local restore points) are encrypted locally on the device using **AndroidKeyStore AES-256-GCM**, while private Notes use a second independent layer of **4-digit PIN PBKDF2-HMAC-SHA256 (100,000 iterations) + AES-256-GCM** encryption and auto-lock/wipe from memory on background.
+1. **100% Local & Zero User Data Collected:** Findrr runs completely on your phone and **collects zero personal, financial, behavioral, or analytics data from the user**.
+2. **Zero Accounts & Zero Cloud Dependency:** No sign-up, no email OTP, no passwords, no Supabase/Firebase backend, and no paywalls or credit systems. Every feature unlocks immediately on first launch.
+3. **Zero Telemetry & Zero Ad Trackers:** Findrr contains zero analytics SDKs, zero ad networks (`com.google.android.gms.permission.AD_ID` is explicitly removed via `tools:node="remove"`), zero crash telemetry, and requests zero SMS, Call Log, Contacts, Location, Microphone, or Accessibility permissions.
+4. **Hardware-Backed On-Device Encryption:** All financial records (transactions, bank balances, digital wallets, cash wallet, daily budgets, fixed bills, subscriptions, gift/shagun ledger, and local restore points) are encrypted locally on the device using **AndroidKeyStore AES-256-GCM**, while private Notes use a second independent layer of **4-digit PIN PBKDF2-HMAC-SHA256 (100,000 iterations) + AES-256-GCM** encryption and auto-lock/wipe from memory on background.
 
 ---
 
@@ -117,17 +118,41 @@ flowchart TD
 
 ---
 
+## Data Privacy & Cuelinks Affiliate Declaration
+
+### 1. Local-Only Guarantee (Zero User Data Taken)
+Findrr does not operate user databases, cloud sync servers, or telemetry pipelines. Your profile, bank accounts, transactions, budgets, fixed bills, gifting records, and PIN-encrypted notes remain **100% local on your Android device** and are never collected or uploaded by Findrr.
+
+### 2. Cuelinks Deals & Commission Disclosure (What Data Is Shared & How)
+Findrr includes a **Deals & Coupons** tool (`SavingsHubSheet`) with 9 bundled merchant deals that unlock **100% free on-device** with zero fees or credit purchases:
+- **What data is taken and how:**
+  1. Default bundled coupons work completely offline without contacting any server.
+  2. Only when fetching public partner offers from the Cuelinks API (`https://www.cuelinks.com/api/v2/coupons.json`) or when you explicitly tap **"Visit Partner Deal"** to open a merchant link in your browser, **standard HTTPS network/browser metadata**—specifically your **IP address**, **device/browser User-Agent**, and the **Cuelinks campaign/click referral tag**—is processed by Cuelinks and the destination merchant website to load the offer and attribute the referral.
+  3. **Zero Findrr Financial or Personal Data Shared:** Findrr **never** sends your name, email, phone number, bank accounts, transaction history, budgets, or private notes to Cuelinks or any merchant.
+- **Affiliate Commission Disclosure:** Partner deal URLs in Deals & Coupons use Cuelinks affiliate links. If you choose to tap a deal and complete a qualifying purchase on the merchant's site, **Findrr earns an affiliate commission** at zero extra cost to you.
+
+---
+
+## Creators & Credits
+
+| Role | Name | GitHub Profile |
+| :--- | :--- | :--- |
+| **Developer** | **Subhajit Das** | [@subhajit-io](https://github.com/subhajit-io) |
+| **Security Auditor** | **Sriman Kundu** | [@sriman-git09](https://github.com/sriman-git09) |
+
+---
+
 ## Documentation Navigation Directory
 
 | Document | Primary Audience | Key Topics Covered |
 | :--- | :--- | :--- |
 | [**01_SYSTEM_OVERVIEW.md**](01_SYSTEM_OVERVIEW.md) | Software Architects & Android Devs | MVVM + StateFlow architecture, package layout, Gradle/SDK stack, and manifest locks. |
 | [**02_ZERO_KNOWLEDGE_SECURITY.md**](02_ZERO_KNOWLEDGE_SECURITY.md) | Security Researchers & Auditors | AndroidKeyStore AES-256-GCM, PBKDF2-HMAC-SHA256 Notes encryption, Biometric/PIN lock, and threat model. |
-| [**03_MINDFUL_SPENDING_AND_TOOLS.md**](03_MINDFUL_SPENDING_AND_TOOLS.md) | Mobile Engineers & Product Designers | 5s Mindful Pause, offline UPI QR scanner, 8-mode calculator, Deals & Coupons, Wallets, Notes, and Shagun. |
+| [**03_MINDFUL_SPENDING_AND_TOOLS.md**](03_MINDFUL_SPENDING_AND_TOOLS.md) | Mobile Engineers & Product Designers | 5s Mindful Pause, offline UPI QR scanner, 8-mode calculator, Deals & Coupons (Cuelinks disclosure), Wallets, Notes, and Shagun. |
 | [**04_WIDGETS_REMINDERS_AND_BACKUPS.md**](04_WIDGETS_REMINDERS_AND_BACKUPS.md) | Android System Engineers | 3 Home Screen Widgets, AlarmManager notifications, manual Restore Points, and JSON/CSV portability. |
 | [**ARCHITECTURE_DIAGRAMS.md**](ARCHITECTURE_DIAGRAMS.md) | Visual Learners & Presenters | Mermaid flowcharts and sequence diagrams matching the current codebase. |
 
 ---
 
-*Authored by Subhajit Das • Lead Architect, Findrr (Solutions Drawer)*  
+*Developer: [Subhajit Das](https://github.com/subhajit-io) • Security Auditor: [Sriman Kundu](https://github.com/sriman-git09)*  
 *Applies to Findrr Android v1.1.0 (`com.solutionsdrawer.findrr`)*
