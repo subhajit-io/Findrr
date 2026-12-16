@@ -31,8 +31,8 @@ Findrr v1.1.0 follows a **Local-First MVVM + Unidirectional Data Flow (UDF)** ar
 │                 ON-DEVICE DATA & CRYPTO LAYER          │
 │   SecureStorageHelper (AndroidKeyStore AES-256-GCM)    │
 │   CryptoEngine (PBKDF2-HMAC-SHA256 + AES-256-GCM)      │
-│   Repositories (Transactions, Banks, Wallets, Cash,    │
-│   Budgets, Fixed Bills, Subscriptions, Notes, Shagun)  │
+│   Repositories (Transactions, Wallets, Cash, Budgets,  │
+│   Fixed Bills, Autopay, Notes, Shagun, Coupons)        │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -43,7 +43,7 @@ Findrr v1.1.0 follows a **Local-First MVVM + Unidirectional Data Flow (UDF)** ar
 | Package | Responsibility | Key Files |
 | :--- | :--- | :--- |
 | Root | App entry, navigation shell, Mindful Pause dialog | `MainActivity.kt` |
-| `data/` | Reactive repositories, models, ViewModels, manual backup | `FinanceViewModel.kt`, `TransactionRepository.kt`, `BankAccountRepository.kt`, `DigitalWalletRepository.kt`, `CashWalletRepository.kt`, `BudgetRepository.kt`, `FixedExpenseRepository.kt`, `SubscriptionRepository.kt`, `LegacyVaultRepository.kt`, `GiftingLedgerRepository.kt`, `SavingsHubRepository.kt`, `BackupRepository.kt` |
+| `data/` | Reactive repositories, models, ViewModels, manual backup | `FinanceViewModel.kt`, `TransactionRepository.kt`, `DigitalWalletRepository.kt`, `CashWalletRepository.kt`, `BudgetRepository.kt`, `FixedExpenseRepository.kt`, `AutopayRepository.kt`, `LegacyVaultRepository.kt`, `GiftingLedgerRepository.kt`, `SavingsHubRepository.kt`, `CouponApiService.kt`, `BackupRepository.kt` |
 | `service/` | AlarmManager notifications, inline cash reply, mindful pause | `CashReminderScheduler.kt`, `CashNotificationReceiver.kt`, `FixedExpenseReminderScheduler.kt`, `MindfulSpendingHelper.kt`, `BudgetAwarenessNotifier.kt` |
 | `ui/` | Compose Material 3 screens & modal bottom sheets | `DashboardScreen.kt`, `TransactionsScreen.kt`, `AnalyticsScreen.kt`, `MoreHubScreen.kt`, `CalculatorScreen.kt`, `FixedExpensesSheet.kt`, `SavingsHubSheet.kt`, `DigitalWalletSheet.kt`, `LegacyVaultSheet.kt`, `GiftingLedgerSheet.kt`, `UpiQrScannerSheet.kt`, `ProfileScreen.kt`, `SettingsScreen.kt`, `PinSecurityLockSheet.kt` |
 | `util/` | Cryptography, app lock, security checks, CSV export | `SecureStorageHelper.kt`, `CryptoEngine.kt`, `SecurityPreferences.kt`, `BiometricSecurityManager.kt`, `SecurityGuard.kt`, `RateLimiter.kt`, `ComplianceValidator.kt`, `CsvExporter.kt`, `ExpenseMathEvaluator.kt` |

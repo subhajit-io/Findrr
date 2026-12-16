@@ -36,5 +36,5 @@ Findrr explicitly avoids silent scheduled background cloud or auto-backups (`Aut
    - Export all encrypted local data into a portable JSON backup string/file (`BackupRepository.exportBackupJson`) or restore from a saved JSON backup (`BackupRepository.restoreBackupJson`).
 3. **CSV Statement Export (`CsvExporter`) & Recycle Bin (`RecycleBinSheet`):**
    - Export transaction history as CSV for spreadsheets, and recover or permanently purge deleted transactions from the Recycle Bin.
-4. **Permanent Local Data Erasure (`AccountSecurityManageSheet`):**
-   - Users can wipe 100% of local preferences, transactions, accounts, notes, and restore points permanently by confirming `DELETE`.
+4. **Clear Transaction History & Full Wipe (`SettingsScreen`):**
+   - Users can clear all transaction history inside `SettingsScreen → Clear All Transactions`, or uninstall Findrr to wipe 100% of local preferences, balances, notes, and restore points permanently.

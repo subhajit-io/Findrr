@@ -20,7 +20,7 @@ It is designed around four strict guarantees:
 1. **100% Local & Zero User Data Collected:** Findrr runs completely on your phone and **collects zero personal, financial, behavioral, or analytics data from the user**.
 2. **Zero Accounts & Zero Cloud Dependency:** No sign-up, no email OTP, no passwords, no Supabase/Firebase backend, and no paywalls or credit systems. Every feature unlocks immediately on first launch.
 3. **Zero Telemetry & Zero Ad Trackers:** Findrr contains zero analytics SDKs, zero ad networks (`com.google.android.gms.permission.AD_ID` is explicitly removed via `tools:node="remove"`), zero crash telemetry, and requests zero SMS, Call Log, Contacts, Location, Microphone, or Accessibility permissions.
-4. **Hardware-Backed On-Device Encryption:** All financial records (transactions, bank balances, digital wallets, cash wallet, daily budgets, fixed bills, subscriptions, gift/shagun ledger, and local restore points) are encrypted locally on the device using **AndroidKeyStore AES-256-GCM**, while private Notes use a second independent layer of **4-digit PIN PBKDF2-HMAC-SHA256 (100,000 iterations) + AES-256-GCM** encryption and auto-lock/wipe from memory on background.
+4. **Hardware-Backed On-Device Encryption:** All financial records (transactions, main balance, digital wallets, cash wallet, daily budgets, fixed bills, monthly autopay, gift/shagun ledger, and local restore points) are encrypted locally on the device using **AndroidKeyStore AES-256-GCM**, while private Notes use a second independent layer of **4-digit PIN PBKDF2-HMAC-SHA256 (100,000 iterations) + AES-256-GCM** encryption and auto-lock/wipe from memory on background. Additional device leak protections include `FLAG_SECURE` (when App PIN Lock is enabled), `VISIBILITY_PRIVATE` redacted notifications, and sensitive-clipboard tagging on JSON exports.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart TD
         end
 
         subgraph LocalStore ["Encrypted Local Sandbox (allowBackup=false)"]
-            Repos["Encrypted Repositories<br/>Transactions • Banks • Wallets • Cash • Budgets<br/>Fixed Bills • Subscriptions • Shagun • Coupons"]
+            Repos["Encrypted Repositories<br/>Transactions • Wallets • Cash • Budgets<br/>Fixed Bills • Autopay • Shagun • Coupons"]
             RestorePts["Manual Local Restore Points & Recycle Bin"]
             NotesRepo["LegacyVaultRepository<br/>PIN-Encrypted Private Notes"]
             Export["CsvExporter & Full JSON Export / Import"]
@@ -86,30 +86,30 @@ flowchart TD
 1. **Home (`DashboardScreen`):**
    - Expandable 10-second beginner quick-guide banner.
    - Today's Expense Summary briefing.
-   - Unified Total Money card combining **Bank Accounts**, **Digital Wallets**, and **Cash Wallet**.
+   - Unified Total Money card combining **Main Balance**, **Digital Wallets**, and **Cash Wallet**.
    - **Daily Spending Budget** card with automatic daily rollover across the month + **Budget Awareness & 5s Mindful Pause** toggle.
    - **Quick Pay UPI Launcher Hub** (`UpiLauncherHubCard`) + offline **UPI QR Scanner** (`UpiQrScannerSheet` powered by CameraX + ML Kit Barcode) + pending payment return confirmation.
    - **Fixed Bills & Calculator** overview card (`FixedMonthlyExpensesOverviewCard`) with 1-tap Mark Paid.
-   - **Recurring Subscriptions** overview card.
+   - **Monthly Bills & Autopay** overview card.
    - **Last 5 Recent Activity** entries.
 2. **History (`TransactionsScreen`):**
-   - **All Transactions** tab: real-time search, All / Income / Expense / Transfer filter, source filter (Banks / ATM & Pocket Cash / Digital Wallets), swipe-to-delete to **Recycle Bin**, and inline edit.
+   - **All Transactions** tab: real-time search, All / Income / Expense / Transfer filter, source filter (Main Balance / ATM & Pocket Cash / Digital Wallets), swipe-to-delete to **Recycle Bin**, and inline edit.
    - **Spending Charts** tab (`AnalyticsScreen`): Spending Pie Chart, Monthly Income vs. Expense bar chart, Category Breakdown, and **Smart Budget Fixer** (`SmartBudgetFixerCard`).
    - **Data Safety & Portability**: Manual **Create Backup** button (encrypted local restore points in `RestorePointHistorySheet`), **CSV Export** (`CsvExporter`), and **Recycle Bin** (`RecycleBinSheet`).
 3. **Tools (`MoreHubScreen`):**
    - **Fixed Bills & Calculator (`FixedExpensesSheet` + `CalculatorScreen`):** Recurring monthly bills with due & reminder dates plus an **8-mode Financial Calculator** (Standard with quick GST/discount buttons, Monthly SIP with Step-Up, Loan/EMI, One-Time FD/MF, Retirement FIRE, Price Rise Inflation, Tax & GST CGST/SGST split, and Trade Risk).
-   - **Deals & Coupons (`SavingsHubSheet`):** 9 bundled partner deals free to reveal using earned Discipline Points across Finance, Books & Learning, and Lifestyle & Wellness.
+   - **Deals & Coupons (`SavingsHubSheet`):** 9 bundled partner deals plus daily-rotating Cuelinks offers free to reveal using earned Discipline Points across Finance, Books & Learning, and Lifestyle & Wellness.
    - **Digital Wallets (`DigitalWalletSheet`):** Track Paytm, PhonePe, Amazon Pay, MobiKwik, and custom wallets.
    - **Notes (`LegacyVaultSheet`):** Simple 4-digit PIN-encrypted private notes stored locally via PBKDF2-HMAC-SHA256 + AES-256-GCM; automatically locks and wipes decrypted notes from memory when backgrounded.
    - **Gift & Shagun Tracker (`GiftingLedgerSheet`):** Given vs. Received gifts and cash envelopes ledger for weddings and festivals.
 4. **Floating `+` Button (`AddTransactionDialog`):**
-   - Log **Expense**, **Income**, or **Transfer** (between own Bank Account, Digital Wallet, and Pocket Cash Wallet) with a built-in inline expression math calculator (`ExpenseMathEvaluator`) and custom date selection.
+   - Log **Expense**, **Income**, or **Transfer** (between Main Balance, Digital Wallet, and Pocket Cash Wallet) with a built-in inline expression math calculator (`ExpenseMathEvaluator`) and custom date selection.
 
 ### 3. Settings, Reminders & Mindful Spending (`SettingsScreen` & `service/`)
-- **5-Second Mindful Spending Pause (`MindfulSpendingHelper`, `MindfulAppsManagerScreen`):** Grouping of UPI & shopping apps that shows a 5-second reflection prompt before launching the chosen app — zero Accessibility Services, zero Usage Access, zero screen reading.
-- **Daily Cash Check-In (`CashReminderScheduler` & `CashNotificationReceiver`):** Local 6:00 PM Evening & 10:00 PM Night notifications with inline reply to log pocket cash in one tap.
+- **5-Second Mindful Spending Pause (`MindfulSpendingHelper`, `MindfulAppsManagerScreen`):** Grouping of UPI & shopping apps controlled via a unified **5s Mindful Pause & Budget Alerts** switch in Settings — zero Accessibility Services, zero Usage Access, zero screen reading.
+- **Daily Cash Check-In (`CashReminderScheduler` & `CashNotificationReceiver`):** Local 6:00 PM Evening & 10:00 PM Night notifications (`VISIBILITY_PRIVATE` with redacted lock-screen summary) with inline reply to log pocket cash in one tap.
 - **Fixed Bill Reminders (`FixedExpenseReminderScheduler`):** Scheduled due-date alerts with 3-day snooze and 1-tap Mark Paid actions, restored across reboots (`BOOT_COMPLETED`).
-- **Full JSON Backup Export/Import & Complete Data Erase (`SettingsScreen`, `AccountSecurityManageSheet`):** Export or restore a full JSON backup anytime, or erase all local app data permanently after typing `DELETE`.
+- **Full JSON Backup Export/Import & Clear History (`SettingsScreen`):** Export (with Android sensitive-clipboard protection) or restore a full JSON backup anytime, clear transaction history, or uninstall to permanently erase all local encrypted app data.
 
 ### 4. Three Home Screen Widgets (`widget/`)
 - **Daily Budget Widget (`DailyBudgetWidgetProvider`):** Remaining daily spending limit on the Android home screen.
@@ -121,14 +121,14 @@ flowchart TD
 ## Data Privacy & Cuelinks Affiliate Declaration
 
 ### 1. Local-Only Guarantee (Zero User Data Taken)
-Findrr does not operate user databases, cloud sync servers, or telemetry pipelines. Your profile, bank accounts, transactions, budgets, fixed bills, gifting records, and PIN-encrypted notes remain **100% local on your Android device** and are never collected or uploaded by Findrr.
+Findrr does not operate user databases, cloud sync servers, or telemetry pipelines. Your profile, balances, transactions, budgets, fixed bills, gifting records, and PIN-encrypted notes remain **100% local on your Android device** and are never collected or uploaded by Findrr.
 
 ### 2. Cuelinks Deals & Commission Disclosure (What Data Is Shared & How)
-Findrr includes a **Deals & Coupons** tool (`SavingsHubSheet`) with 9 bundled merchant deals that unlock **100% free on-device** with zero fees or credit purchases:
+Findrr includes a **Deals & Coupons** tool (`SavingsHubSheet`) with 9 bundled merchant deals and daily-rotating Cuelinks offers that unlock **100% free on-device** with zero fees or credit purchases:
 - **What data is taken and how:**
   1. Default bundled coupons work completely offline without contacting any server.
   2. Only when fetching public partner offers from the Cuelinks API (`https://www.cuelinks.com/api/v2/coupons.json`) or when you explicitly tap **"Visit Partner Deal"** to open a merchant link in your browser, **standard HTTPS network/browser metadata**—specifically your **IP address**, **device/browser User-Agent**, and the **Cuelinks campaign/click referral tag**—is processed by Cuelinks and the destination merchant website to load the offer and attribute the referral.
-  3. **Zero Findrr Financial or Personal Data Shared:** Findrr **never** sends your name, email, phone number, bank accounts, transaction history, budgets, or private notes to Cuelinks or any merchant.
+  3. **Zero Findrr Financial or Personal Data Shared:** Findrr **never** sends your name, email, phone number, balances, transaction history, budgets, or private notes to Cuelinks or any merchant.
 - **Affiliate Commission Disclosure:** Partner deal URLs in Deals & Coupons use Cuelinks affiliate links. If you choose to tap a deal and complete a qualifying purchase on the merchant's site, **Findrr earns an affiliate commission** at zero extra cost to you.
 
 ---

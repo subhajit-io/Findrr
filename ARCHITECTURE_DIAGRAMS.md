@@ -26,7 +26,7 @@ flowchart TB
         end
 
         subgraph Data ["Encrypted Local Repositories"]
-            CoreRepos["Transactions • Banks • Wallets • Cash<br/>Budgets • Fixed Bills • Subscriptions • Shagun • Coupons"]
+            CoreRepos["Transactions • Wallets • Cash • Budgets<br/>Fixed Bills • Autopay • Shagun • Coupons"]
             NotesRepo["LegacyVaultRepository (PIN-Encrypted Notes)"]
             BackupRepo["BackupRepository (Manual Restore Points & JSON)"]
         end

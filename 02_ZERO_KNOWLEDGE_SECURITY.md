@@ -50,7 +50,8 @@ User 4-Digit PIN + Per-Install Random Salt (SecureStorageHelper)
 
 ## 4. Layer 3: App Entry Lock, Biometrics & Brute-Force Guard
 
-- **App Entry Lock (`PinSecurityLockSheet`):** Users can configure a 4-digit App Lock PIN and toggle Fingerprint/Biometric unlock (`BiometricSecurityManager`).
+- **App Entry Lock (`PinSecurityLockSheet`):** Users can configure a 4-digit App Lock PIN and automatically unlock via device Fingerprint/Biometrics (`BiometricSecurityManager`) whenever device biometrics are enrolled.
+- **Screen Capture & Lock-Screen Protection:** `MainActivity` enables `FLAG_SECURE` when App PIN Lock is active, blocking screenshots and recents thumbnails; local financial notifications use `VISIBILITY_PRIVATE` with redacted lock-screen summaries (`setPublicVersion`); and JSON clipboard exports are flagged with `ClipDescription.EXTRA_IS_SENSITIVE`.
 - **PBKDF2 PIN Verification & Lockout (`SecurityPreferences`, `SecurityGuard`, `RateLimiter`):** App PINs are salted and hashed (never stored in plaintext). Repeated wrong PIN attempts trigger progressive cooldown lockouts (`getPinLockoutRemainingSeconds`).
 - **Crash & Intent Safety:** `GlobalCrashShield` prevents uncaught exceptions from leaking raw stack traces into UI crashes, while `InternalIntentGuard` validates internal navigation and widget intents.
 
@@ -59,7 +60,7 @@ User 4-Digit PIN + Per-Install Random Salt (SecureStorageHelper)
 ## 5. Build-Time & Runtime Privacy Verification
 
 1. **`verifyReleaseManifestSecurity` (Gradle Task):** Inspects the merged release `AndroidManifest.xml` during builds and fails the release build if forbidden permissions (`READ_SMS`, `RECEIVE_SMS`, `READ_CALL_LOG`, `BIND_ACCESSIBILITY_SERVICE`, `AD_ID`, etc.) or `allowBackup="true"` appear.
-2. **`ComplianceValidator`:** Documents the 100% local zero-user-data guarantee, clarifies Cuelinks outbound HTTPS metadata scope and affiliate commission disclosure, lists creators (**Subhajit Das** `https://github.com/subhajit-io` as Developer and **Sriman Kundu** `https://github.com/sriman-git09` as Security Auditor), and exposes in-app erasure controls (`AccountSecurityManageSheet`).
+2. **`ComplianceValidator`:** Documents the 100% local zero-user-data guarantee, clarifies Cuelinks outbound HTTPS metadata scope and affiliate commission disclosure, lists creators (**Subhajit Das** `https://github.com/subhajit-io` as Developer and **Sriman Kundu** `https://github.com/sriman-git09` as Security Auditor), and pairs with `SettingsScreen` controls for clearing transaction history and exporting/importing encrypted local data.
 
 ---
 
